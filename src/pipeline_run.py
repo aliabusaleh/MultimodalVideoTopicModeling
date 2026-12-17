@@ -425,6 +425,7 @@ def _run_video_pipeline(
             seed_topic_list = raw_seed_topics
 
         multimodal_embeddings = None
+        no_gate_embeddings = None
         tv_concat = ta_concat = tav_concat = None
         if topic_embedding_source in {"multimodal", "coattention", "co_attention", "both"}:
             audio_vectors = np.load(processed_dir / "audio_embeddings.npy")
@@ -445,6 +446,19 @@ def _run_video_pipeline(
                 weight_visual=float(cfg.get("topic", "weight_visual", default=0.33)),
             )
             save_numpy(processed_dir / "multimodal_topic_embeddings.npy", multimodal_embeddings)
+
+            # Ablation: identical blocks and interaction terms, but the similarity
+            # gate is fixed to s_i = 1 instead of being computed.
+            no_gate_embeddings = similarity_gated_concatenation_multimodal(
+                text_vectors=text_vectors,
+                audio_vectors=audio_vectors,
+                visual_vectors=visual_vectors,
+                weight_text=float(cfg.get("topic", "weight_text", default=0.34)),
+                weight_audio=float(cfg.get("topic", "weight_audio", default=0.33)),
+                weight_visual=float(cfg.get("topic", "weight_visual", default=0.33)),
+                use_gate=False,
+            )
+            save_numpy(processed_dir / "multimodal_topic_embeddings_no_gate.npy", no_gate_embeddings)
 
             # Baseline: simple L2-normalized concatenations (no gate, no interactions)
             try:
@@ -479,6 +493,8 @@ def _run_video_pipeline(
 
         if multimodal_embeddings is not None:
             sources.append(("multimodal", multimodal_embeddings))
+            if no_gate_embeddings is not None:
+                sources.append(("no_gate", no_gate_embeddings))
             if tv_concat is not None:
                 sources.append(("concat_text_visual", tv_concat))
             if ta_concat is not None:
@@ -494,6 +510,7 @@ def _run_video_pipeline(
                 seed_topic_list=seed_topic_list,
                 precomputed_embeddings=source_embeddings,
                 device=str(cfg.get("topic", "sentence_model_device", default="cuda")),
+                stopword_language=str(cfg.get("topic", "stopword_language", default="en")),
             )
             source_segments = [dict(seg) for seg in segments]
             apply_topic_labels(source_segments, source_topics)

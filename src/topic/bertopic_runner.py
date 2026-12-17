@@ -14,6 +14,17 @@ if TYPE_CHECKING:
     from bertopic import BERTopic
 
 
+def _resolve_stopwords(language: str) -> list[str]:
+    normalized = language.strip().lower()
+    if normalized in {"de", "ger", "german", "deutsch"}:
+        return stopwords.words("german")
+    if normalized in {"en", "eng", "english"}:
+        return stopwords.words("english")
+    raise ValueError(
+        "Unsupported stopword_language value. Use 'en'/'english' or 'de'/'german'."
+    )
+
+
 def run_bertopic(
     segments: list[dict[str, Any]],
     sentence_model_name: str = "all-mpnet-base-v2",
@@ -21,6 +32,7 @@ def run_bertopic(
     seed_topic_list: list[list[str]] | None = None,
     precomputed_embeddings: np.ndarray | None = None,
     device: str = "cuda",
+    stopword_language: str = "en",
 ) -> tuple[BERTopic, list[int], list[list[float]]]:
     try:
         from bertopic import BERTopic
@@ -54,13 +66,7 @@ def run_bertopic(
     #     min_df=min_df,
     #     max_df=max_df,
     # )
-    from nltk.corpus import stopwords
-    # german
-    # german_stopwords = stopwords.words('german')
-    # vectorizer_model = CountVectorizer(stop_words=german_stopwords)
-    # English
-    english_stopwords = stopwords.words('english')
-    vectorizer_model = CountVectorizer(stop_words=english_stopwords)
+    vectorizer_model = CountVectorizer(stop_words=_resolve_stopwords(stopword_language))
     ctfidf_model = ClassTfidfTransformer(reduce_frequent_words=True)
     guided_seed_topic_list = seed_topic_list or None
     embedding_model = None

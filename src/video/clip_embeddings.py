@@ -181,20 +181,34 @@ def embed_frames_per_segment(
     raise ValueError(f"Unknown visual embedding backend '{backend}'. Use 'clip', 'signlip', or 'vllm_api'.")
 
 
-def to_segment_matrix(segments: list[dict[str, Any]], visual_map: dict[int, np.ndarray]) -> np.ndarray:
+def to_segment_matrix(segments: list[dict[str, Any]], visual_map: dict[Any, np.ndarray]) -> np.ndarray:
+    """Stack per-segment visual embeddings in the order of ``segments``.
+
+    ``visual_map`` may be keyed by ``int`` (from ``extract_segment_frames``) or
+    ``str`` (when the frame index was reloaded from JSON, which does not preserve
+    integer keys). Silently mismatching these was zeroing every embedding on
+    reload — the reason the visual modality contributed nothing to fusion.
+    """
     vectors: list[np.ndarray] = []
-    # Infer embedding dimension from first available embedding
     inferred_dim: int | None = None
     if visual_map:
         inferred_dim = next(iter(visual_map.values())).shape[0]
-    
+
+    zero_count = 0
     for seg in segments:
-        seg_id = int(seg["segment_id"])
-        if seg_id in visual_map:
-            vectors.append(visual_map[seg_id])
-        else:
-            # Use zero vector as fallback for missing embeddings
+        raw_id = seg["segment_id"]
+        candidates = (raw_id, int(raw_id), str(raw_id))
+        emb = next((visual_map[k] for k in candidates if k in visual_map), None)
+        if emb is None:
             dim = inferred_dim if inferred_dim is not None else 512
-            vectors.append(np.zeros((dim,), dtype=np.float32))
-    
+            emb = np.zeros((dim,), dtype=np.float32)
+            zero_count += 1
+        vectors.append(emb)
+
+    if zero_count:
+        print(
+            f"[warning] to_segment_matrix: {zero_count}/{len(segments)} segments had no visual embedding "
+            "and were zero-padded. Check that segment_frames.json matches segments.json."
+        )
+
     return np.vstack(vectors) if vectors else np.array([], dtype=np.float32).reshape(0, 512)

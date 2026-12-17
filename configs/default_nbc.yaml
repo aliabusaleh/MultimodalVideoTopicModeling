@@ -67,7 +67,7 @@ fusion:
   weight_visual: 0.5
 
 topic:
-  sentence_model: all-mpnet-base-v2
+  sentence_model: jinaai/jina-embeddings-v2-base-en
   min_topic_size: 5
   merge_similarity_threshold: 0.70
   # embedding_source: text | multimodal | both
@@ -79,6 +79,8 @@ topic:
   sentence_model_device: cuda:1
   # mode: unsupervised
   # seed_topic_list: []
+  # en or de 
+  stopword_language: en
 
   # guided/semi-supervised setup:
   mode: guided

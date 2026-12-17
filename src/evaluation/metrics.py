@@ -327,7 +327,16 @@ def compute_numeric_metrics(
     output_dir: str | Path,
     topic_info_override: list[dict[str, Any]] | None = None,
     topic_labels_override: list[int] | np.ndarray | None = None,
+    embedding_files: dict[str, str] | None = None,
 ) -> dict[str, Any]:
+    """Compute per-video metrics.
+
+    ``embedding_files`` optionally overrides which ``.npy`` filename backs each
+    embedding key inside ``processed_dir``. Passing e.g.
+    ``{"visual_embeddings": "visual_embeddings_siglip.npy"}`` makes the visual
+    cluster metric read the SigLIP embeddings while keeping the same result key.
+    Unspecified keys fall back to ``<key>.npy``.
+    """
     processed_path = Path(processed_dir)
     output_path = Path(output_dir)
 
@@ -374,8 +383,16 @@ def compute_numeric_metrics(
         "embedding_cluster_metrics": {},
     }
 
-    for name in ("audio_embeddings", "visual_embeddings", "fused_embeddings", "multimodal_topic_embeddings"):
-        emb_path = processed_path / f"{name}.npy"
+    overrides = embedding_files or {}
+    for name in (
+        "audio_embeddings",
+        "visual_embeddings",
+        "fused_embeddings",
+        "multimodal_topic_embeddings",
+        "multimodal_topic_embeddings_no_gate",
+    ):
+        filename = overrides.get(name, f"{name}.npy")
+        emb_path = processed_path / filename
         if not emb_path.exists():
             continue
         embeddings = np.load(emb_path)

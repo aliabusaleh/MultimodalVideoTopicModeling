@@ -168,6 +168,9 @@ def run_pipeline_on_videos(
         str(allowed_path),
     ]
 
+    if args is not None and getattr(args, "output_dir", None):
+        cmd.extend(["--output-dir", str(Path(args.output_dir).resolve())])
+
     if skip_existing:
         cmd.append("--skip-existing")
         cmd.append("true")
@@ -223,6 +226,11 @@ def main():
         "--skip-existing",
         action="store_true",
         help="Skip videos already processed",
+    )
+    parser.add_argument(
+        "--output-dir",
+        default=None,
+        help="Override pipeline output directory (keeps the main run's outputs untouched)",
     )
     parser.add_argument(
         "--output-meta",

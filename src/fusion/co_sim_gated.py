@@ -15,7 +15,14 @@ def similarity_gated_concatenation(
     visual_vectors: np.ndarray,
     weight_audio: float = 0.5,
     weight_visual: float = 0.5,
+    use_gate: bool = True,
 ) -> np.ndarray:
+    """Fuse audio and visual vectors.
+
+    With ``use_gate=False`` the similarity gate $s_i$ is fixed to 1, which yields
+    the "concat + interactions, no gate" ablation: identical feature blocks, but
+    the modality weights are no longer modulated by cross-modal agreement.
+    """
     if len(audio_vectors) != len(visual_vectors):
         raise ValueError("Audio and visual vectors must have the same segment count")
 
@@ -24,8 +31,11 @@ def similarity_gated_concatenation(
 
     a_cut, v_cut = _align_to_common_dim(audio_n, visual_n)
 
-    sim = (a_cut * v_cut).sum(axis=1, keepdims=True)
-    sim_scale = (sim + 1.0) / 2.0
+    if use_gate:
+        sim = (a_cut * v_cut).sum(axis=1, keepdims=True)
+        sim_scale = (sim + 1.0) / 2.0
+    else:
+        sim_scale = np.ones((a_cut.shape[0], 1), dtype=a_cut.dtype)
 
     a_weighted = a_cut * (weight_audio * sim_scale)
     v_weighted = v_cut * (weight_visual * sim_scale)
@@ -42,7 +52,16 @@ def similarity_gated_concatenation_multimodal(
     weight_text: float = 0.34,
     weight_audio: float = 0.33,
     weight_visual: float = 0.33,
+    use_gate: bool = True,
 ) -> np.ndarray:
+    """Fuse text, audio, and visual vectors into the multimodal embedding $m_i$.
+
+    With ``use_gate=False`` the similarity gate $s_i$ is fixed to 1 instead of
+    being computed from the pairwise cross-modal similarities. The resulting
+    representation keeps the same weighted blocks and the same interaction terms,
+    so it isolates the contribution of the gate itself ("Concat+Interactions
+    (no gate)" ablation).
+    """
     if len(text_vectors) != len(audio_vectors) or len(text_vectors) != len(visual_vectors):
         raise ValueError("Text, audio, and visual vectors must have the same segment count")
 
@@ -51,10 +70,13 @@ def similarity_gated_concatenation_multimodal(
     visual_n = l2_normalize(visual_vectors)
     t_cut, a_cut, v_cut = _align_to_common_dim(text_n, audio_n, visual_n)
 
-    sim_ta = (t_cut * a_cut).sum(axis=1, keepdims=True)
-    sim_tv = (t_cut * v_cut).sum(axis=1, keepdims=True)
-    sim_av = (a_cut * v_cut).sum(axis=1, keepdims=True)
-    sim_scale = (sim_ta + sim_tv + sim_av + 3.0) / 6.0
+    if use_gate:
+        sim_ta = (t_cut * a_cut).sum(axis=1, keepdims=True)
+        sim_tv = (t_cut * v_cut).sum(axis=1, keepdims=True)
+        sim_av = (a_cut * v_cut).sum(axis=1, keepdims=True)
+        sim_scale = (sim_ta + sim_tv + sim_av + 3.0) / 6.0
+    else:
+        sim_scale = np.ones((t_cut.shape[0], 1), dtype=t_cut.dtype)
 
     t_weighted = t_cut * (weight_text * sim_scale)
     a_weighted = a_cut * (weight_audio * sim_scale)

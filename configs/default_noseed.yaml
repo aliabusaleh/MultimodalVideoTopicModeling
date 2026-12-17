@@ -1,0 +1,108 @@
+seed: 42
+
+paths:
+  processed_dir: /home/staff_homes/aabusale/desk/video_topic_modeling/data/processed
+  output_dir: /home/staff_homes/aabusale/desk/video_topic_modeling/data/output
+
+audio:
+  sample_rate: 16000
+  channels: 1
+  codec: pcm_s16le
+
+asr:
+  # model_name: large-v3 / medium
+  model_name: medium
+  device: cuda:1
+  compute_type: float16
+  language: null
+  vad_filter: false
+  skip_existing: true
+
+speaker:
+  # backend: pyannote_fallback | clap
+  backend: clap
+  model_name: pyannote/embedding
+  use_auth_token_env: HF_TOKEN
+  clap_model_name: laion/clap-htsat-unfused
+  clap_device: cuda:1
+  clap_sampling_rate: 48000
+  fallback_mfcc_bins: 64
+
+frames:
+  top_k_per_segment: 5
+  candidate_multiplier: 4
+  min_candidate_frames: 8
+  dedup_similarity_threshold: 0.84
+  diversity_lambda: 0.35
+  image_format: jpg
+  max_width: 640
+
+clip:
+  # backend: clip | signlip | vllm_api
+  backend: clip
+  model_name: ViT-B-32
+  pretrained: laion2b_s34b_b79k
+  # Used only when backend=signlip
+  signlip_model_name: ViT-SO400M-14-SigLIP-384
+  signlip_pretrained: webli
+  device: cuda:1
+  fallback_embedding_dim: 768
+
+  # Used only when backend=vllm_api
+  vllm_base_url: http://anduin.hucompute.org:8009/v1
+  vllm_endpoint: /embeddings
+  vllm_model: Qwen/Qwen3-VL-Embedding-8B
+  vllm_api_key_env: VLLM_API_KEY
+  vllm_timeout_s: 60
+
+cluster:
+  umap_n_neighbors: 15
+  umap_n_components: 8
+  umap_metric: cosine
+  hdbscan_min_cluster_size: 5
+  hdbscan_metric: euclidean
+
+fusion:
+  weight_audio: 0.5
+  weight_visual: 0.5
+
+topic:
+  sentence_model: jinaai/jina-embeddings-v2-base-en
+  min_topic_size: 5
+  merge_similarity_threshold: 0.70
+  # embedding_source: text | multimodal | both
+  embedding_source: both
+  weight_text: 0.34
+  weight_audio: 0.33
+  # weight_audio: 0.0
+  weight_visual: 0.33
+  sentence_model_device: cuda:1
+  mode: unsupervised
+  seed_topic_list: []
+  # en or de 
+  stopword_language: de
+
+  # guided/semi-supervised setup:
+  # mode: guided
+  # seed_topic_list:
+  #   - ["war", "conflict", "battle", "army"]
+  #   - ["democracy", "freedom", "election", "parliament"]
+  #   - ["peace", "reconciliation", "memory", "history"]
+  #   - ["economy", "trade", "market", "growth"]
+  #   - ["climate", "environment", "sustainability", "green"]
+  #   - ["technology", "innovation", "digital", "future"]
+  #   - ["health", "medicine", "pandemic", "vaccine"]
+  #   - ["culture", "art", "music", "literature"]
+  #   - ["sports", "competition", "athlete", "tournament"]
+  #   - ["education", "school", "university", "learning"]
+  #   - ["human rights", "justice", "equality", "activism"]
+  #   - ["migration", "refugee", "border", "asylum"]
+  #   - ["science", "research", "discovery", "experiment"]
+  #   - ["space", "astronomy", "exploration", "universe"]
+  #   - ["leadership", "governance", "policy", "diplomacy"]
+
+summary:
+  max_sentences_per_topic: 4
+
+visualization:
+  timeline_title: "Topic Timeline by Speaker"

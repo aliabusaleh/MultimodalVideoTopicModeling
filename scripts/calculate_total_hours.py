@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Calculate total hours of video files in the tagesschau directory and subdirectories."""
+"""Calculate total hours of video files in the nbc_news directory and subdirectories."""
 
 import json
 import subprocess
 from pathlib import Path
 
-VIDEO_DIR = Path("/storage/projects/verma/tagesschau")
+VIDEO_DIR = Path("/storage/projects/verma/nbc_news")
 
 def get_video_duration(filepath: str) -> float:
     """Get duration of video in seconds using ffprobe."""
